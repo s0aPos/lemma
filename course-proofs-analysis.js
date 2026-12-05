@@ -2,7 +2,7 @@ LEMMA.addCourse({
 id: 'proofs-analysis', order: 3, symbol: 'ε', title: 'Proofs & Real Analysis', area: 'Calculus & Analysis', level: 'Advanced', length: 'Year', weeks: 32, hours: 8,
 short: 'Learn to read and write proofs, then rebuild calculus rigorously: completeness, sequences, continuity, the Riemann integral and uniform convergence.',
 description: String.raw`The bridge from computational mathematics to the mathematics of proof. **Semester 1** teaches logic, sets, proof techniques (direct, contrapositive, contradiction, induction), relations, functions, cardinality and the axioms of the real numbers. **Semester 2** is a first course in real analysis: the $\varepsilon$–$N$ and $\varepsilon$–$\delta$ definitions, Bolzano–Weierstrass, compactness, continuity, differentiability, the Riemann integral, and uniform convergence of sequences and series of functions.`,
-prereqs: ['multivariable'],
+prereqs: ['Calculus I & II', 'Comfort with algebra; no prior proof experience needed'],
 outcomes: [
  'Read, write and critique proofs using direct argument, contrapositive, contradiction and induction',
  'Work precisely with sets, functions, equivalence relations and countable and uncountable sets',

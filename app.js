@@ -24,6 +24,7 @@ const today = () => ymd(new Date());
 const addDays = (s, n) => { const d = parseYmd(s); d.setDate(d.getDate() + n); return ymd(d); };
 const diffDays = (a, b) => Math.round((parseYmd(a) - parseYmd(b)) / 86400000);
 const fmt = (s, opts) => parseYmd(s).toLocaleDateString(undefined, opts || { month: 'short', day: 'numeric' });
+const hm = m => m >= 90 ? (Math.round(m / 30) / 2) + ' h' : m + ' min';
 const DAY = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 let toastTimer;
@@ -201,7 +202,8 @@ function buildPlan(o) {
   const queues = o.courses.map(sel => {
     const c = BYID[sel.id]; if (!c) return [];
     let idx = c.lessons.findIndex(l => l.id === sel.start); if (idx < 0) idx = 0;
-    return c.lessons.slice(idx).map(l => ({ key: l.key, min: l.min }));
+    const load = Math.round(c.hours * 60 * c.weeks * 0.85 / c.lessons.length / 15) * 15;
+    return c.lessons.slice(idx).map(l => ({ key: l.key, min: Math.max(l.min, load) }));
   }).filter(q => q.length);
   const cap = Math.max(60, o.hours * 60);
   const parallel = queues.length > 1 && o.hours >= 7;
@@ -482,7 +484,7 @@ V.course = function (id) {
     </div></div></section>
   <section class="section-sm"><div class="container"><div class="grid" style="grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:34px;align-items:start" id="cb">
     <div class="syllabus"><h2>Syllabus</h2>
-      ${c.semesters.map((s, si) => `<h3 style="margin-top:${si ? 30 : 10}px" class="muted">${esc(s.title)}</h3>
+      ${c.semesters.map((s, si) => `${c.semesters.length > 1 ? `<h3 style="margin-top:${si ? 30 : 10}px" class="muted">${esc(s.title)}</h3>` : ''}
         ${s.units.map((u, ui) => { const dn = u.lessons.filter(l => d.progress[l.key]).length; return `<details class="acc" ${(si === 0 && ui === 0) || u.lessons.some(l => l.key === nextL.key) ? 'open' : ''}><summary><span>${esc(u.title)}</span><span class="small faint" style="font-weight:500">${dn}/${u.lessons.length}</span></summary><div class="acc-body">
           ${u.lessons.map(l => `<a class="lesson-row" href="#/lesson/${c.id}/${l.id}"><span class="check ${d.progress[l.key] ? 'done' : ''}" aria-label="${d.progress[l.key] ? 'Completed' : 'Not completed'}">✓</span><span>${l.index + 1}. ${esc(l.title)}</span><span class="mins">${l.min} min</span></a>`).join('')}
         </div></details>`; }).join('')}`).join('')}
@@ -500,14 +502,14 @@ V.lesson = function (cid, lid) {
   const d = getData(); const done = !!d.progress[l.key];
   const prev = c.lessons[l.index - 1], next = c.lessons[l.index + 1];
   const unitObj = c.semesters.flatMap(s => s.units).find(u => u.lessons.includes(l));
-  const side = c.semesters.map(s => `<div class="tiny faint" style="text-transform:uppercase;letter-spacing:.08em;font-weight:800;margin:14px 10px 6px">${esc(s.title)}</div>` + s.units.map(u => `<div class="small" style="font-weight:700;margin:10px 10px 4px">${esc(u.title)}</div>` + (u === unitObj ? u.lessons.map(x => `<a href="#/lesson/${c.id}/${x.id}" class="${x === l ? 'cur' : ''}"><span class="check ${d.progress[x.key] ? 'done' : ''}">✓</span><span>${esc(x.title)}</span></a>`).join('') : `<a href="#/lesson/${c.id}/${u.lessons[0].id}" class="small">${u.lessons.length} lessons →</a>`)).join('')).join('');
+  const side = c.semesters.map(s => (c.semesters.length > 1 ? `<div class="tiny faint" style="text-transform:uppercase;letter-spacing:.08em;font-weight:800;margin:14px 10px 6px">${esc(s.title)}</div>` : '') + s.units.map(u => `<div class="small" style="font-weight:700;margin:10px 10px 4px">${esc(u.title)}</div>` + (u === unitObj ? u.lessons.map(x => `<a href="#/lesson/${c.id}/${x.id}" class="${x === l ? 'cur' : ''}"><span class="check ${d.progress[x.key] ? 'done' : ''}">✓</span><span>${esc(x.title)}</span></a>`).join('') : `<a href="#/lesson/${c.id}/${u.lessons[0].id}" class="small">${u.lessons.length} lessons →</a>`)).join('')).join('');
   const reads = (l.read || []).concat((c.resources || []).slice(0, 2).map(r => ({ t: r.t, u: r.u })));
   setView(`<div class="container"><div class="lesson-layout">
     <aside class="lesson-side raised pad-sm" aria-label="Course outline"><a href="#/course/${c.id}" style="font-weight:800;color:var(--text)"><span class="icon-tile" style="width:32px;height:32px;font-size:.95rem;border-radius:10px">${esc(c.symbol)}</span>${esc(c.title)}</a><div class="bar" style="margin:8px 10px"><i style="width:${courseProgress(c, d).pct}%"></i></div>${side}</aside>
     <article>
       <p class="small"><a href="#/courses">Courses</a> / <a href="#/course/${c.id}">${esc(c.title)}</a> / ${esc(l.unit)}</p>
       <h1 style="font-size:clamp(1.8rem,3.4vw,2.6rem)">${esc(l.title)}</h1>
-      <div class="row small muted" style="margin-bottom:26px;gap:10px"><span class="badge">Lesson ${l.index + 1} of ${c.lessons.length}</span><span class="badge">~${l.min} min</span><span class="badge">${esc(l.sem)}</span>${done ? '<span class="badge done">✓ Completed</span>' : ''}</div>
+      <div class="row small muted" style="margin-bottom:26px;gap:10px"><span class="badge">Lesson ${l.index + 1} of ${c.lessons.length}</span><span class="badge">~${l.min} min</span>${c.semesters.length > 1 ? `<span class="badge">${esc(l.sem)}</span>` : ''}${done ? '<span class="badge done">✓ Completed</span>' : ''}</div>
       <div class="raised pad-lg prose">${md(l.body)}</div>
       ${l.example ? `<section class="panel raised pad"><div class="panel-title"><div class="icon-tile">✎</div><div><h2 style="font-size:1.35rem;margin:0">Worked example</h2><div class="small muted">Try it on paper first, then compare with the full solution.</div></div></div>
         <div class="prose">${md(l.example)}</div>
@@ -618,13 +620,13 @@ function sortedItems(plan, wk) { return wk.items.map((it, i) => [it, i]).sort((a
 function itemHTML(d, plan, wk, it, i, compact) {
   const done = itemDone(d, wk, i); const date = dateFor(plan, wk.n, it.day);
   let title = '', sub = '', link = '';
-  if (it.t === 'lesson') { const l = LESSON[it.key]; if (!l) return ''; title = l.title; sub = BYID[l.course].title + ' · ' + l.unit; link = `#/lesson/${l.course}/${l.id}`; }
+  if (it.t === 'lesson') { const l = LESSON[it.key]; if (!l) return ''; title = l.title; sub = BYID[l.course].title + ' · ' + l.unit + ' · lesson, worked example, practice and readings'; link = `#/lesson/${l.course}/${l.id}`; }
   else if (it.t === 'review') { title = 'Spaced review'; sub = 'Redo 2–3 practice problems from: ' + it.keys.map(k => LESSON[k] ? LESSON[k].title : '').filter(Boolean).join(' · '); link = '#/review'; }
   else { title = it.final ? 'Final cumulative checkpoint' : 'Mixed checkpoint'; sub = 'Mixed problems from everything you have completed — no hints about which method to use.'; link = '#/practice'; }
   const tag = { lesson: 'Lesson', review: 'Review', checkpoint: 'Checkpoint' }[it.t];
   return `<div class="week-item ${done ? 'done' : ''}">
     ${it.t === 'lesson' ? `<span class="check ${done ? 'done' : ''}" style="margin-top:2px">✓</span>` : `<input type="checkbox" class="tick" data-check="w${wk.n}-${i}" ${done ? 'checked' : ''} aria-label="Mark ${esc(title)} done">`}
-    <div style="flex:1;min-width:0"><div class="tag">${tag} · ${it.min} min</div><a href="${link}" style="font-weight:700;color:var(--text)">${esc(title)}</a>${compact ? '' : `<div class="small muted">${esc(sub)}</div>`}</div>
+    <div style="flex:1;min-width:0"><div class="tag">${tag} · ${hm(it.min)}</div><a href="${link}" style="font-weight:700;color:var(--text)">${esc(title)}</a>${compact ? '' : `<div class="small muted">${esc(sub)}</div>`}</div>
     <span class="day">${DAY[it.day]} ${fmt(date)}</span></div>`;
 }
 

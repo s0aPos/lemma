@@ -2,7 +2,7 @@ LEMMA.addCourse({
 id: 'linalg-de', order: 2, symbol: 'λ', title: 'Linear Algebra & Differential Equations', area: 'Linear Algebra & DE', level: 'Intermediate', length: 'Year', weeks: 32, hours: 7,
 short: 'Matrices, vector spaces, eigenvalues and the SVD — then ordinary differential equations, systems, stability and the Laplace transform.',
 description: String.raw`The two courses every scientist, engineer and mathematician takes after Calculus III, taught as one connected year. **Semester 1** builds linear algebra from linear systems to vector spaces, linear maps, eigenvalues, orthogonality, the spectral theorem and the singular value decomposition. **Semester 2** uses that machinery to study differential equations: first-order models, second-order oscillators, linear systems $\mathbf x'=A\mathbf x$, phase portraits, the matrix exponential, Laplace transforms and nonlinear stability.`,
-prereqs: ['multivariable'],
+prereqs: ['Calculus I & II (Calculus III is helpful, and can be taken alongside)'],
 outcomes: [
  'Solve linear systems by row reduction and describe every solution set geometrically',
  'Work with abstract vector spaces, bases, dimension, rank and the four fundamental subspaces',
